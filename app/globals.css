@@ -2512,3 +2512,697 @@
 }
 
 /* end @layer base */
+
+/* ========================
+   GAME SETTINGS PANEL
+   ======================== */
+
+.game-settings-container {
+  width: 100%;
+}
+
+.game-settings-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: 'Cinzel', serif;
+}
+
+.game-settings-toggle:hover {
+  border-color: var(--border-glow);
+  box-shadow: 0 0 16px var(--shadow-purple);
+}
+
+.game-settings-panel {
+  margin-top: 10px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  backdrop-filter: blur(10px);
+  animation: fadeInUp 0.3s ease-out;
+}
+
+.settings-section {
+  margin-bottom: 12px;
+}
+
+.settings-role-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-role-card {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.settings-role-card.werewolf {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.settings-role-card.villager {
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.settings-role-icon {
+  font-size: 1.5rem;
+}
+
+.settings-role-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-role-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.settings-role-faction {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.faction-werewolf {
+  color: #ef4444;
+}
+
+.faction-villager {
+  color: #22c55e;
+}
+
+.faction-solo {
+  color: #f59e0b;
+}
+
+.settings-counter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.counter-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: rgba(139, 92, 246, 0.1);
+  color: var(--accent-purple-light);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.counter-btn:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.25);
+  border-color: var(--accent-purple);
+}
+
+.counter-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.counter-value {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--text-primary);
+  font-family: 'Cinzel', serif;
+}
+
+.counter-value.auto {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.settings-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 12px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.settings-divider::before,
+.settings-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-color);
+}
+
+.settings-roles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.settings-role-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.8rem;
+  font-family: inherit;
+}
+
+.settings-role-toggle:hover:not(.disabled) {
+  border-color: var(--border-glow);
+  background: rgba(139, 92, 246, 0.05);
+}
+
+.settings-role-toggle.enabled {
+  border-color: var(--accent-purple);
+  background: rgba(139, 92, 246, 0.1);
+  color: var(--text-primary);
+}
+
+.settings-role-toggle.disabled:not(.enabled) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.settings-role-card-small {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.settings-role-card-small.villager {
+  background: rgba(34, 197, 94, 0.15);
+}
+
+.settings-role-card-small.werewolf {
+  background: rgba(239, 68, 68, 0.15);
+}
+
+.settings-role-card-small.solo {
+  background: rgba(245, 158, 11, 0.15);
+}
+
+.settings-role-toggle-name {
+  flex: 1;
+  text-align: left;
+  font-weight: 500;
+}
+
+.settings-role-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.settings-role-check.on {
+  background: var(--accent-purple);
+  border-color: var(--accent-purple);
+  color: white;
+}
+
+.settings-summary {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(139, 92, 246, 0.05);
+  border: 1px solid rgba(139, 92, 246, 0.1);
+}
+
+.settings-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.settings-summary-row.total {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.summary-count {
+  font-weight: 700;
+  font-family: 'Cinzel', serif;
+}
+
+.summary-count.red {
+  color: #ef4444;
+}
+
+.summary-count.amber {
+  color: #f59e0b;
+}
+
+.summary-count.green {
+  color: #22c55e;
+}
+
+.settings-summary-divider {
+  height: 1px;
+  background: var(--border-color);
+  margin: 6px 0;
+}
+
+.settings-validation-error {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #f87171;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* ========================
+   ROLE CARD COMPONENT
+   ======================== */
+
+.role-card-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.role-card-clickable {
+  cursor: pointer;
+}
+
+/* Size variants — square cards */
+.role-card-sm .role-card-inner {
+  width: 64px;
+  height: 64px;
+}
+
+.role-card-md .role-card-inner {
+  width: 100px;
+  height: 100px;
+}
+
+.role-card-lg .role-card-inner {
+  width: 200px;
+  height: 200px;
+}
+
+.role-card-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 10px;
+}
+
+.role-card-inner.role-card-flipped {
+  transform: rotateY(180deg);
+}
+
+.role-card-back,
+.role-card-front {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* Card Back */
+.role-card-back {
+  background: #0d0d2b;
+  border: 2px solid rgba(139, 92, 246, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-back-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* Card Front */
+.role-card-front {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.card-faction-werewolf {
+  border: 2px solid rgba(239, 68, 68, 0.6);
+}
+
+.card-faction-villager {
+  border: 2px solid rgba(34, 197, 94, 0.5);
+}
+
+.card-faction-solo {
+  border: 2px solid rgba(245, 158, 11, 0.5);
+}
+
+.card-front-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.card-front-label {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  text-align: center;
+  padding: 4px 4px 6px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.45) 70%, transparent);
+}
+
+.card-front-name {
+  font-family: 'Cinzel', serif;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.role-card-sm .card-front-name {
+  font-size: 0.5rem;
+}
+
+.role-card-md .card-front-name {
+  font-size: 0.55rem;
+}
+
+.role-card-lg .card-front-name {
+  font-size: 0.7rem;
+}
+
+/* Current user glow */
+.role-card-current .role-card-inner {
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.4), 0 0 40px rgba(139, 92, 246, 0.15);
+}
+
+/* Selected state */
+.role-card-selected .role-card-inner {
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.5), 0 0 40px rgba(139, 92, 246, 0.2);
+}
+
+.role-card-selected .role-card-back {
+  border-color: var(--accent-purple);
+}
+
+/* Dead card overlay */
+.role-card-dead-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.dead-circle {
+  position: relative;
+  border-radius: 50%;
+  border: 3px solid #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
+}
+
+.role-card-sm .dead-circle {
+  width: 40px;
+  height: 40px;
+}
+
+.role-card-md .dead-circle {
+  width: 52px;
+  height: 52px;
+}
+
+.role-card-lg .dead-circle {
+  width: 68px;
+  height: 68px;
+}
+
+.dead-slash {
+  position: absolute;
+  width: 100%;
+  height: 3px;
+  background: #ef4444;
+  transform: rotate(-45deg);
+  border-radius: 2px;
+}
+
+.role-card-dead .role-card-inner {
+  opacity: 0.5;
+  filter: grayscale(0.5);
+}
+
+/* Wolf-sees-wolf indicator badge */
+.wolf-indicator {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 10;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  background: rgba(220, 38, 38, 0.9);
+  border-radius: 50%;
+  border: 2px solid rgba(239, 68, 68, 0.6);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+/* Role name below card (shown when face-up) */
+.role-card-role-name {
+  text-align: center;
+  font-size: 0.6rem;
+  font-weight: 700;
+  margin-top: 2px;
+  letter-spacing: 0.5px;
+}
+
+.role-card-sm .role-card-role-name {
+  font-size: 0.5rem;
+}
+
+.role-card-md .role-card-role-name {
+  font-size: 0.6rem;
+}
+
+.role-card-lg .role-card-role-name {
+  font-size: 0.75rem;
+}
+
+/* Player name below card */
+.role-card-player-name {
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  max-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role-card-sm .role-card-player-name {
+  font-size: 0.6rem;
+  max-width: 64px;
+}
+
+.role-card-md .role-card-player-name {
+  font-size: 0.7rem;
+  max-width: 80px;
+}
+
+.role-card-lg .role-card-player-name {
+  font-size: 0.85rem;
+  max-width: 110px;
+}
+
+.dead-name {
+  color: #ef4444;
+  text-decoration: line-through;
+}
+
+.you-badge {
+  color: var(--accent-purple-light);
+  font-size: 0.6em;
+}
+
+/* ========================
+   CIRCULAR PLAYER LAYOUT
+   ======================== */
+
+.players-circle-container {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+/* Center card (current user) */
+.circle-center-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+}
+
+/* Outer cards positioned around the circle */
+.circle-player-card {
+  position: absolute;
+  z-index: 5;
+  transition: all 0.5s ease;
+}
+
+/* Votable card in vote phase */
+.circle-card-votable {
+  cursor: pointer;
+}
+
+.circle-card-votable:hover {
+  z-index: 8;
+  transform: translate(-50%, -50%) scale(1.15) !important;
+  filter: brightness(1.1);
+}
+
+/* Status indicators */
+.player-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 6;
+}
+
+.player-status-dot.alive {
+  background: #22c55e;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.5);
+}
+
+.player-status-dot.dead {
+  background: #ef4444;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.5);
+}
+
+/* ========================
+   NIGHT ACTION CARDS
+   ======================== */
+
+.night-action-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.night-action-card-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.night-action-card-btn:hover:not(:disabled) {
+  transform: translateY(-4px);
+}
+
+.night-action-card-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .players-circle-container {
+    max-width: 320px;
+  }
+
+  .role-card-sm .role-card-inner {
+    width: 48px;
+    height: 48px;
+  }
+
+  .role-card-sm .card-front-name {
+    font-size: 0.35rem;
+  }
+
+  .role-card-sm .role-card-player-name {
+    font-size: 0.5rem;
+    max-width: 52px;
+  }
+
+  .role-card-sm .dead-circle {
+    width: 32px;
+    height: 32px;
+  }
+}

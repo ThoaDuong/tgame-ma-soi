@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { supabase } from "@/lib/supabase";
@@ -19,6 +19,7 @@ import {
     getNightRoles,
 } from "@/lib/gameEngine";
 import type { NightActions, NightResult } from "@/lib/gameEngine";
+import RoleCard from "@/components/RoleCard";
 
 const VoiceChat = dynamic(() => import("@/components/VoiceChat"), { ssr: false });
 
@@ -34,7 +35,7 @@ export default function GamePage() {
     const [myRole, setMyRole] = useState<string | null>(null);
     const [showRole, setShowRole] = useState(true);
 
-    const [selectedTarget, setSelectedTarget] = useState<string | null>(null);
+    const [selectedTarget, setSelectedTarget] = useState<string[]>([]);
     const [actionSubmitted, setActionSubmitted] = useState(false);
     const [voteTarget, setVoteTarget] = useState<string | null>(null);
     const [voteSubmitted, setVoteSubmitted] = useState(false);
@@ -42,6 +43,7 @@ export default function GamePage() {
     const [timer, setTimer] = useState(0);
     const [copied, setCopied] = useState(false);
     const [cancellingGame, setCancellingGame] = useState(false);
+    const [showRoleInfo, setShowRoleInfo] = useState(false);
 
     const phase = gameState?.phase || "loading";
     const round = gameState?.round || 1;
@@ -84,7 +86,7 @@ export default function GamePage() {
                         setGameState(newState);
                         setActionSubmitted(false);
                         setVoteSubmitted(false);
-                        setSelectedTarget(null);
+                        setSelectedTarget([]);
                         setVoteTarget(null);
                         const results = newState.night_results as Record<string, unknown>;
                         if (results?.message) setAnnouncement(results.message as string);
@@ -146,6 +148,8 @@ export default function GamePage() {
             witchSave: (targets.witchSave as boolean) || false,
             witchKill: (targets.witchKill as string) || null,
             hunterTarget: null,
+            piperTargets: (targets.piperTargets as unknown as string[]) || null,
+            thiefChoice: (targets.thiefChoice as string) || null,
         };
         const result: NightResult = resolveNight(actions, players);
         await advanceToDay(roomId, result);
@@ -215,14 +219,31 @@ export default function GamePage() {
     const deadPlayers = players.filter((p) => !p.is_alive);
 
     const handleNightAction = async () => {
-        if (!myRole || !selectedTarget || actionSubmitted) return;
+        if (!myRole || selectedTarget.length === 0 || actionSubmitted) return;
         let actionKey = "";
         if (myRole === "werewolf" || myRole === "alpha_wolf") actionKey = "wolfTarget";
         else if (myRole === "guard") actionKey = "guardTarget";
         else if (myRole === "seer") actionKey = "seerTarget";
         else if (myRole === "witch") actionKey = "witchKill";
+        else if (myRole === "piper") actionKey = "piperTargets";
         else return;
-        await submitNightAction(roomId, actionKey, selectedTarget);
+
+        // Piper submits array, others submit single value
+        const value = myRole === "piper" ? selectedTarget : selectedTarget[0];
+        await submitNightAction(roomId, actionKey, value);
+        setActionSubmitted(true);
+    };
+
+    // Thief: choose one of 2 extra cards to become that role
+    const handleThiefChoice = async (chosenRoleId: string) => {
+        if (!myPlayer || actionSubmitted) return;
+        await submitNightAction(roomId, "thiefChoice", chosenRoleId);
+        // Swap role in DB
+        await supabase
+            .from("players")
+            .update({ role: chosenRoleId })
+            .eq("id", myPlayer.id);
+        setMyRole(chosenRoleId);
         setActionSubmitted(true);
     };
 
@@ -249,6 +270,22 @@ export default function GamePage() {
     // Phase colors
     const phaseColor = phase === "night" ? "indigo" : phase === "day" ? "amber" : phase === "vote" ? "purple" : "emerald";
     const factionColor = (f: string) => f === "werewolf" ? "red" : f === "solo" ? "amber" : "green";
+
+    // Faction label for role info popup
+    const factionLabel = roleInfo?.faction === "werewolf" ? "🐺 Phe Ma Sói" : roleInfo?.faction === "solo" ? "🃏 Phe Trung lập" : "🏘️ Phe Dân Làng";
+
+    // Circular layout: other players (excluding me)
+    const otherPlayers = useMemo(() => players.filter(p => p.name !== playerName), [players, playerName]);
+    const circlePositions = useMemo(() => {
+        const count = otherPlayers.length;
+        const radius = 42; // % from center
+        return otherPlayers.map((_, i) => {
+            const angle = (2 * Math.PI * i) / count - Math.PI / 2; // start from top
+            const x = 50 + radius * Math.cos(angle);
+            const y = 50 + radius * Math.sin(angle);
+            return { left: `${x}%`, top: `${y}%`, transform: "translate(-50%, -50%)" };
+        });
+    }, [otherPlayers]);
 
     return (
         <div className="min-h-screen relative overflow-x-hidden bg-[#0a0a12]">
@@ -281,6 +318,56 @@ export default function GamePage() {
                 </div>
             </header>
 
+            {/* ===== ROLE INFO POPUP ===== */}
+            {showRoleInfo && roleInfo && (
+                <div
+                    className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center animate-[fadeIn_0.3s_ease] p-4"
+                    onClick={() => setShowRoleInfo(false)}
+                >
+                    <div
+                        className="relative w-full max-w-sm bg-[#1a1a3e] border border-white/10 rounded-2xl p-6 shadow-2xl animate-[fadeInUp_0.3s_ease]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <button
+                            onClick={() => setShowRoleInfo(false)}
+                            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/[0.06] border border-white/10 text-gray-400 hover:text-white hover:bg-white/[0.12] transition-all flex items-center justify-center cursor-pointer text-sm"
+                        >
+                            ✕
+                        </button>
+                        <div className="text-center mb-4">
+                            <div className="text-3xl mb-2">{roleInfo.icon}</div>
+                            <h3 className="text-xl font-bold text-white" style={{ fontFamily: "'Cinzel', serif" }}>{roleInfo.name}</h3>
+                            <span className={`inline-block mt-1 px-3 py-0.5 rounded-full text-xs font-semibold border ${roleInfo.faction === "werewolf" ? "bg-red-500/10 text-red-400 border-red-500/30" :
+                                roleInfo.faction === "solo" ? "bg-amber-500/10 text-amber-400 border-amber-500/30" :
+                                    "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                                }`}>{factionLabel}</span>
+                        </div>
+                        {roleInfo.cardImage && (
+                            <div className="flex justify-center mb-4">
+                                <img
+                                    src={roleInfo.cardImage}
+                                    alt={roleInfo.name}
+                                    className="w-32 h-32 object-cover rounded-xl border-2 border-white/10"
+                                    draggable={false}
+                                />
+                            </div>
+                        )}
+                        <div className="space-y-3 text-sm">
+                            <div className="p-3 bg-white/[0.04] rounded-xl border border-white/[0.06]">
+                                <div className="text-gray-400 text-xs uppercase tracking-wider mb-1">Mô tả</div>
+                                <div className="text-gray-200 leading-relaxed">{roleInfo.description}</div>
+                            </div>
+                            <div className="p-3 bg-white/[0.04] rounded-xl border border-white/[0.06]">
+                                <div className="text-gray-400 text-xs uppercase tracking-wider mb-1">Hành động đêm</div>
+                                <div className="text-gray-200">
+                                    {roleInfo.nightAction ? "✅ Có — Bạn sẽ được hành động trong đêm" : "❌ Không — Bạn không có hành động đêm"}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Two-column layout: Game content + Sidebar */}
             <div className="relative z-10 max-w-5xl mx-auto px-4 pb-12 flex flex-col lg:flex-row gap-5">
 
@@ -288,10 +375,18 @@ export default function GamePage() {
                 <main className="flex-1 flex flex-col items-center gap-5">
 
                     {/* ===== ROLE REVEAL MODAL ===== */}
-                    {showRole && roleInfo && (
+                    {showRole && roleInfo && myPlayer && (
                         <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center animate-[fadeIn_0.5s_ease]">
                             <div className="text-center max-w-sm px-5 animate-[fadeInUp_0.8s_ease]">
-                                <div className="text-7xl mb-5">{roleInfo.icon}</div>
+                                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
+                                    <RoleCard
+                                        player={myPlayer}
+                                        isFaceUp={true}
+                                        isCurrentUser={true}
+                                        size="lg"
+                                        showName={false}
+                                    />
+                                </div>
                                 <h2 className="text-3xl font-bold mb-3" style={{
                                     fontFamily: "'Cinzel', serif",
                                     color: roleInfo.faction === "werewolf" ? "#f87171" : roleInfo.faction === "solo" ? "#fbbf24" : "#a78bfa",
@@ -329,167 +424,256 @@ export default function GamePage() {
                         </div>
                     )}
 
-                    {/* ===== NIGHT PHASE ===== */}
-                    {phase === "night" && (
-                        <div className="w-full p-6 bg-white/[0.03] border border-indigo-500/20 rounded-2xl backdrop-blur-sm">
-                            <h3 className="text-xl font-bold text-white mb-4" style={{ fontFamily: "'Cinzel', serif" }}>
-                                🌙 Đêm {round}
-                            </h3>
-
-                            {roleInfo?.nightAction && myPlayer?.is_alive ? (
-                                <div>
-                                    <p className="text-gray-200 mb-3">
-                                        {roleInfo.icon} <strong>{roleInfo.name}</strong> — Chọn mục tiêu:
-                                    </p>
-                                    <div className="flex flex-wrap gap-2 mb-4">
-                                        {alivePlayers
-                                            .filter((p) => p.id !== myPlayer?.id)
-                                            .map((p) => (
-                                                <button
-                                                    key={p.id}
-                                                    onClick={() => setSelectedTarget(p.id)}
-                                                    disabled={actionSubmitted}
-                                                    className={`px-4 py-2.5 rounded-xl border text-sm font-medium transition-all cursor-pointer disabled:opacity-40 disabled:cursor-default ${selectedTarget === p.id
-                                                        ? "bg-purple-500/25 border-purple-500 text-purple-300 shadow-[0_0_16px_rgba(139,92,246,0.2)]"
-                                                        : "bg-white/[0.04] border-white/10 text-gray-300 hover:bg-purple-500/10 hover:border-purple-500/30"
-                                                        }`}
-                                                >
-                                                    {p.name}
-                                                </button>
-                                            ))}
-                                    </div>
-                                    {!actionSubmitted ? (
-                                        <button
-                                            onClick={handleNightAction}
-                                            disabled={!selectedTarget}
-                                            className="px-7 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold text-sm hover:shadow-[0_6px_20px_rgba(139,92,246,0.3)] hover:-translate-y-0.5 transition-all disabled:opacity-30 disabled:cursor-default cursor-pointer border-0"
-                                        >
-                                            ✅ Xác nhận hành động
-                                        </button>
+                    {/* ===== UNIFIED GAME BLOCK: phase header + circle + controls ===== */}
+                    {phase !== "end" && (
+                        <div className={`relative w-full p-5 bg-white/[0.03] border rounded-2xl backdrop-blur-sm ${phase === "night" ? "border-indigo-500/20" :
+                            phase === "vote" ? "border-purple-500/20" :
+                                "border-amber-500/20"
+                            }`}>
+                            {/* ? Role info button */}
+                            {roleInfo && (
+                                <button
+                                    onClick={() => setShowRoleInfo(true)}
+                                    className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full border border-white/20 bg-white/[0.06] text-gray-300 hover:bg-white/[0.12] hover:text-white transition-all flex items-center justify-center text-base font-bold cursor-pointer"
+                                    title="Xem vai trò của bạn"
+                                >
+                                    ?
+                                </button>
+                            )}
+                            {/* --- Phase Header --- */}
+                            {phase === "night" && (
+                                <div className="mb-4">
+                                    <h3 className="text-xl font-bold text-white mb-2" style={{ fontFamily: "'Cinzel', serif" }}>
+                                        🌙 Đêm {round}
+                                    </h3>
+                                    {roleInfo?.nightAction && myPlayer?.is_alive ? (
+                                        <p className="text-gray-200 text-sm">
+                                            {roleInfo.icon} <strong>{roleInfo.name}</strong> — Nhấn vào lá bài trong vòng tròn để chọn mục tiêu
+                                        </p>
+                                    ) : myPlayer?.is_alive ? (
+                                        <p className="text-gray-400 text-sm italic">😴 Bạn không có hành động đêm. Hãy chờ...</p>
                                     ) : (
-                                        <div className="mt-3 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-sm text-center">
-                                            ✅ Đã gửi hành động. Đang chờ...
-                                        </div>
-                                    )}
-
-                                    {myRole === "seer" && seerCheckResult && (
-                                        <div className={`mt-4 p-4 rounded-xl font-semibold text-sm animate-[fadeInUp_0.6s_ease] ${seerCheckResult.isWerewolf
-                                            ? "bg-red-500/10 border border-red-500/30 text-red-400"
-                                            : "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400"
-                                            }`}>
-                                            🔮 {seerCheckResult.name} là {seerCheckResult.isWerewolf ? "🐺 Ma Sói!" : "✅ Không phải sói."}
-                                        </div>
+                                        <p className="text-gray-500 text-sm italic">💀 Bạn đã bị loại. Quan sát trận đấu.</p>
                                     )}
                                 </div>
-                            ) : myPlayer?.is_alive ? (
-                                <div className="py-5 text-center text-gray-400 italic">
-                                    😴 Bạn không có hành động đêm. Hãy chờ...
+                            )}
+                            {phase === "day" && (
+                                <div className="mb-4">
+                                    <h3 className="text-xl font-bold text-white mb-2" style={{ fontFamily: "'Cinzel', serif" }}>
+                                        ☀️ Thảo luận
+                                    </h3>
+                                    <p className="text-gray-400 text-sm">Hãy thảo luận và tìm ra ai là Ma Sói!</p>
                                 </div>
-                            ) : (
-                                <div className="py-5 text-center text-gray-500 italic">
-                                    💀 Bạn đã bị loại. Quan sát trận đấu.
+                            )}
+                            {phase === "vote" && (
+                                <div className="mb-4">
+                                    <h3 className="text-xl font-bold text-white mb-2" style={{ fontFamily: "'Cinzel', serif" }}>
+                                        🗳️ Bỏ phiếu
+                                    </h3>
+                                    {myPlayer?.is_alive ? (
+                                        <p className="text-gray-400 text-sm">Nhấn vào lá bài trong vòng tròn để chọn người treo cổ</p>
+                                    ) : (
+                                        <p className="text-gray-500 text-sm italic">💀 Bạn đã bị loại. Quan sát trận đấu.</p>
+                                    )}
                                 </div>
                             )}
 
-                            {/* Host Controls */}
-                            {isHost && (
-                                <div className="mt-5 pt-5 border-t border-white/[0.08]">
-                                    <div className="text-sm text-gray-400 mb-3">
-                                        <strong>Night Actions Received:</strong>
-                                        <div className="flex flex-wrap gap-1.5 mt-2">
-                                            {nightRoles.map((nr) => {
-                                                const targets = (gameState?.current_targets || {}) as Record<string, unknown>;
-                                                const actionKey =
-                                                    nr.roleId === "werewolf" || nr.roleId === "alpha_wolf" ? "wolfTarget" :
-                                                        nr.roleId === "guard" ? "guardTarget" :
-                                                            nr.roleId === "seer" ? "seerTarget" :
-                                                                nr.roleId === "witch" ? "witchKill" : "";
-                                                const hasAction = actionKey && targets[actionKey];
-                                                return (
-                                                    <span key={nr.playerId} className={`px-3 py-1 rounded-full text-xs border ${hasAction
-                                                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                                                        : "bg-amber-500/10 text-amber-400 border-amber-500/30"
-                                                        }`}>
-                                                        {nr.icon} {nr.roleName}: {hasAction ? "✅" : "⏳"}
-                                                    </span>
-                                                );
-                                            })}
+                            {/* --- Circle Card Layout --- */}
+                            <div className="w-full">
+                                <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                                    👥 Người chơi ({alivePlayers.length} sống / {deadPlayers.length} chết)
+                                </div>
+                                <div className="players-circle-container">
+                                    {myPlayer && (
+                                        <div className="circle-center-card">
+                                            <RoleCard
+                                                player={myPlayer}
+                                                isFaceUp={!showRole}
+                                                isCurrentUser={true}
+                                                size="lg"
+                                            />
                                         </div>
-                                    </div>
+                                    )}
+                                    {otherPlayers.map((p, i) => {
+                                        const isNightSelectable = phase === "night" && roleInfo?.nightAction && myPlayer?.is_alive && !actionSubmitted && p.is_alive && p.id !== myPlayer?.id;
+                                        const isVoteSelectable = phase === "vote" && myPlayer?.is_alive && !voteSubmitted && p.is_alive;
+                                        const isClickable = isNightSelectable || isVoteSelectable;
+                                        const isSelectedCard = (phase === "night" && selectedTarget.includes(p.id)) || (phase === "vote" && voteTarget === p.id);
+                                        return (
+                                            <div
+                                                key={p.id}
+                                                className={`circle-player-card ${isClickable ? "circle-card-votable" : ""}`}
+                                                style={circlePositions[i]}
+                                                onClick={() => {
+                                                    if (isNightSelectable) {
+                                                        if (myRole === "piper") {
+                                                            // Piper: toggle target, max 2
+                                                            setSelectedTarget(prev => {
+                                                                if (prev.includes(p.id)) return prev.filter(id => id !== p.id);
+                                                                if (prev.length >= 2) return prev;
+                                                                return [...prev, p.id];
+                                                            });
+                                                        } else {
+                                                            setSelectedTarget([p.id]);
+                                                        }
+                                                    } else if (isVoteSelectable) {
+                                                        setVoteTarget(p.id);
+                                                    }
+                                                }}
+                                            >
+                                                <RoleCard
+                                                    player={p}
+                                                    isFaceUp={false}
+                                                    isCurrentUser={false}
+                                                    viewerRole={myRole || undefined}
+                                                    size="sm"
+                                                    isSelected={isSelectedCard}
+                                                />
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* --- Phase Controls (below circle) --- */}
+                            {phase === "night" && (
+                                <div className="mt-4 pt-4 border-t border-white/[0.06]">
+                                    {/* Thief Night 1: choose one of 2 extra cards */}
+                                    {myRole === "thief" && round === 1 && myPlayer?.is_alive && !actionSubmitted && (() => {
+                                        const nightResults = gameState?.night_results as Record<string, unknown> | undefined;
+                                        const extraCards = (nightResults?.thief_extra_cards || []) as string[];
+                                        if (extraCards.length === 0) return (
+                                            <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-400 text-sm text-center">
+                                                ⚠️ Không có lá bài thừa để chọn.
+                                            </div>
+                                        );
+                                        return (
+                                            <div>
+                                                <p className="text-indigo-300 text-sm mb-3">🎭 Chọn 1 trong 2 lá bài để trở thành vai trò đó:</p>
+                                                <div className="flex gap-4 justify-center">
+                                                    {extraCards.map((roleId, idx) => {
+                                                        const role = ROLES[roleId];
+                                                        if (!role) return null;
+                                                        return (
+                                                            <button
+                                                                key={idx}
+                                                                onClick={() => handleThiefChoice(roleId)}
+                                                                className={`flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all cursor-pointer hover:scale-105 hover:shadow-lg ${role.faction === "werewolf" ? "border-red-500/40 bg-red-500/10 hover:bg-red-500/20" :
+                                                                    role.faction === "solo" ? "border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20" :
+                                                                        "border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20"
+                                                                    }`}
+                                                            >
+                                                                {role.cardImage && (
+                                                                    <img src={role.cardImage} alt={role.name} className="w-20 h-20 object-cover rounded-lg" draggable={false} />
+                                                                )}
+                                                                <span className="text-white text-sm font-bold" style={{ fontFamily: "'Cinzel', serif" }}>{role.name}</span>
+                                                                <span className={`text-xs px-2 py-0.5 rounded-full ${role.faction === "werewolf" ? "text-red-400 bg-red-500/10" :
+                                                                    role.faction === "solo" ? "text-amber-400 bg-amber-500/10" :
+                                                                        "text-emerald-400 bg-emerald-500/10"
+                                                                    }`}>{role.faction === "werewolf" ? "🐺 Ma Sói" : role.faction === "solo" ? "🃏 Trung lập" : "🏘️ Dân Làng"}</span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        );
+                                    })()}
+
+                                    {/* Thief post-selection */}
+                                    {myRole === "thief" && round === 1 && actionSubmitted && (
+                                        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-sm text-center">
+                                            ✅ Bạn đã chọn vai trò mới. Đang chờ...
+                                        </div>
+                                    )}
+
+                                    {/* Non-thief or non-round-1: normal night action controls */}
+                                    {(myRole !== "thief" || round !== 1) && roleInfo?.nightAction && myPlayer?.is_alive && (
+                                        <div>
+                                            {selectedTarget.length > 0 && (
+                                                <p className="text-indigo-300 text-sm mb-3">
+                                                    Đã chọn: <strong>{selectedTarget.map(id => players.find(pp => pp.id === id)?.name).filter(Boolean).join(", ")}</strong>
+                                                    {myRole === "piper" && <span className="text-gray-500 ml-1">({selectedTarget.length}/2)</span>}
+                                                </p>
+                                            )}
+                                            {!actionSubmitted ? (
+                                                <button
+                                                    onClick={handleNightAction}
+                                                    disabled={myRole === "piper" ? selectedTarget.length !== 2 : selectedTarget.length === 0}
+                                                    className="px-7 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold text-sm hover:shadow-[0_6px_20px_rgba(139,92,246,0.3)] hover:-translate-y-0.5 transition-all disabled:opacity-30 disabled:cursor-default cursor-pointer border-0"
+                                                >
+                                                    ✅ Xác nhận hành động
+                                                </button>
+                                            ) : (
+                                                <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-sm text-center">
+                                                    ✅ Đã gửi hành động. Đang chờ...
+                                                </div>
+                                            )}
+
+                                            {myRole === "seer" && seerCheckResult && (
+                                                <div className={`mt-4 p-4 rounded-xl font-semibold text-sm animate-[fadeInUp_0.6s_ease] ${seerCheckResult.isWerewolf
+                                                    ? "bg-red-500/10 border border-red-500/30 text-red-400"
+                                                    : "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400"
+                                                    }`}>
+                                                    🔮 {seerCheckResult.name} là {seerCheckResult.isWerewolf ? "🐺 Ma Sói!" : "✅ Không phải sói."}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {isHost && (
+                                        <div className="mt-3">
+                                            <button
+                                                onClick={handleResolveNight}
+                                                className="w-full py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold text-sm hover:shadow-[0_8px_24px_rgba(139,92,246,0.3)] hover:-translate-y-0.5 transition-all cursor-pointer border-0"
+                                            >
+                                                ☀️ Kết thúc đêm → Công bố kết quả
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {phase === "day" && isHost && (
+                                <div className="mt-4 pt-4 border-t border-white/[0.06]">
                                     <button
-                                        onClick={handleResolveNight}
-                                        className="w-full mt-3 py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold text-base hover:shadow-[0_8px_24px_rgba(139,92,246,0.3)] hover:-translate-y-0.5 transition-all cursor-pointer border-0"
+                                        onClick={handleAdvanceToVote}
+                                        className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold text-base hover:shadow-[0_8px_24px_rgba(139,92,246,0.3)] hover:-translate-y-0.5 transition-all cursor-pointer border-0"
                                     >
-                                        ☀️ Kết thúc đêm → Công bố kết quả
+                                        🗳️ Chuyển sang bỏ phiếu
                                     </button>
                                 </div>
                             )}
-                        </div>
-                    )}
 
-                    {/* ===== DAY PHASE ===== */}
-                    {phase === "day" && (
-                        <div className="w-full p-6 bg-white/[0.03] border border-amber-500/20 rounded-2xl backdrop-blur-sm">
-                            <h3 className="text-xl font-bold text-white mb-2" style={{ fontFamily: "'Cinzel', serif" }}>
-                                ☀️ Thảo luận
-                            </h3>
-                            <p className="text-gray-400 mb-4">Hãy thảo luận và tìm ra ai là Ma Sói!</p>
-                            {isHost && (
-                                <button
-                                    onClick={handleAdvanceToVote}
-                                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold text-base hover:shadow-[0_8px_24px_rgba(139,92,246,0.3)] hover:-translate-y-0.5 transition-all cursor-pointer border-0"
-                                >
-                                    🗳️ Chuyển sang bỏ phiếu
-                                </button>
-                            )}
-                        </div>
-                    )}
-
-                    {/* ===== VOTE PHASE ===== */}
-                    {phase === "vote" && myPlayer?.is_alive && (
-                        <div className="w-full p-6 bg-white/[0.03] border border-purple-500/20 rounded-2xl backdrop-blur-sm">
-                            <h3 className="text-xl font-bold text-white mb-2" style={{ fontFamily: "'Cinzel', serif" }}>
-                                🗳️ Bỏ phiếu
-                            </h3>
-                            <p className="text-gray-400 mb-4">Chọn người bạn muốn treo cổ:</p>
-                            <div className="flex flex-wrap gap-2 mb-4">
-                                {alivePlayers
-                                    .filter((p) => p.id !== myPlayer?.id)
-                                    .map((p) => (
+                            {phase === "vote" && myPlayer?.is_alive && (
+                                <div className="mt-4 pt-4 border-t border-white/[0.06]">
+                                    {voteTarget && (
+                                        <p className="text-purple-300 text-sm mb-3">
+                                            Đã chọn: <strong>{players.find(p => p.id === voteTarget)?.name}</strong>
+                                        </p>
+                                    )}
+                                    {!voteSubmitted ? (
                                         <button
-                                            key={p.id}
-                                            onClick={() => setVoteTarget(p.id)}
-                                            disabled={voteSubmitted}
-                                            className={`px-4 py-2.5 rounded-xl border text-sm font-medium transition-all cursor-pointer disabled:opacity-40 disabled:cursor-default ${voteTarget === p.id
-                                                ? "bg-purple-500/25 border-purple-500 text-purple-300 shadow-[0_0_16px_rgba(139,92,246,0.2)]"
-                                                : "bg-white/[0.04] border-white/10 text-gray-300 hover:bg-purple-500/10 hover:border-purple-500/30"
-                                                }`}
+                                            onClick={handleVote}
+                                            disabled={!voteTarget}
+                                            className="px-7 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold text-sm hover:shadow-[0_6px_20px_rgba(139,92,246,0.3)] hover:-translate-y-0.5 transition-all disabled:opacity-30 disabled:cursor-default cursor-pointer border-0"
                                         >
-                                            {p.name}
+                                            ✅ Xác nhận bỏ phiếu
                                         </button>
-                                    ))}
-                            </div>
-                            {!voteSubmitted ? (
-                                <button
-                                    onClick={handleVote}
-                                    disabled={!voteTarget}
-                                    className="px-7 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold text-sm hover:shadow-[0_6px_20px_rgba(139,92,246,0.3)] hover:-translate-y-0.5 transition-all disabled:opacity-30 disabled:cursor-default cursor-pointer border-0"
-                                >
-                                    ✅ Xác nhận bỏ phiếu
-                                </button>
-                            ) : (
-                                <div className="mt-3 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-sm text-center">
-                                    ✅ Đã bỏ phiếu. Đang chờ kết quả...
-                                </div>
-                            )}
+                                    ) : (
+                                        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-sm text-center">
+                                            ✅ Đã bỏ phiếu. Đang chờ kết quả...
+                                        </div>
+                                    )}
 
-                            {isHost && (
-                                <button
-                                    onClick={handleResolveVotes}
-                                    className="w-full mt-4 py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold text-base hover:shadow-[0_8px_24px_rgba(139,92,246,0.3)] hover:-translate-y-0.5 transition-all cursor-pointer border-0"
-                                >
-                                    📊 Kết thúc bỏ phiếu → Công bố kết quả
-                                </button>
+                                    {isHost && (
+                                        <button
+                                            onClick={handleResolveVotes}
+                                            className="w-full mt-3 py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold text-sm hover:shadow-[0_8px_24px_rgba(139,92,246,0.3)] hover:-translate-y-0.5 transition-all cursor-pointer border-0"
+                                        >
+                                            📊 Kết thúc bỏ phiếu → Công bố kết quả
+                                        </button>
+                                    )}
+                                </div>
                             )}
                         </div>
                     )}
@@ -503,22 +687,23 @@ export default function GamePage() {
                             </h2>
                             <div className="mb-6">
                                 <h4 className="text-gray-400 text-sm mb-4">Vai trò của tất cả người chơi:</h4>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-left">
+                                <div className="night-action-cards">
                                     {players.map((p) => {
-                                        const r = p.role ? ROLES[p.role] : null;
-                                        const fc = r ? factionColor(r.faction) : "green";
+                                        // Use current role or fallback to stored assignment in night_results
+                                        const nightResults = gameState?.night_results as Record<string, unknown> | undefined;
+                                        const roleAssignments = (nightResults?.role_assignments || {}) as Record<string, string>;
+                                        const roleId = p.role || roleAssignments[p.id];
+                                        const playerWithRole = roleId ? { ...p, role: roleId } : p;
+
                                         return (
-                                            <div key={p.id} className={`relative p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex flex-wrap items-center gap-1.5 text-xs ${!p.is_alive ? "opacity-50" : ""}`}>
-                                                <span className="text-base">{r?.icon || "❓"}</span>
-                                                <span className="font-semibold text-white">{p.name}</span>
-                                                <span className={`px-2 py-0.5 rounded-full text-[0.65rem] ${fc === "red" ? "bg-red-500/20 text-red-400 border border-red-500/40" :
-                                                    fc === "amber" ? "bg-amber-500/20 text-amber-400 border border-amber-500/40" :
-                                                        "bg-green-500/20 text-green-400 border border-green-500/40"
-                                                    }`}>
-                                                    {r?.name || "???"}
-                                                </span>
-                                                {!p.is_alive && <span className="absolute top-1 right-1.5 text-xs">💀</span>}
-                                            </div>
+                                            <RoleCard
+                                                key={p.id}
+                                                player={playerWithRole}
+                                                isFaceUp={true}
+                                                isCurrentUser={p.name === playerName}
+                                                viewerRole={myRole || undefined}
+                                                size="md"
+                                            />
                                         );
                                     })}
                                 </div>
@@ -526,7 +711,6 @@ export default function GamePage() {
                             <button
                                 onClick={async () => {
                                     if (isHost) {
-                                        // Host resets the room for next game
                                         await supabase.from("rooms").update({ status: "waiting" }).eq("id", roomId);
                                         await supabase.from("game_states").delete().eq("room_id", roomId);
                                         await supabase.from("players").update({ is_ready: false, is_alive: true, role: null }).eq("room_id", roomId);
@@ -538,56 +722,6 @@ export default function GamePage() {
                                 🏠 Về sảnh chờ
                             </button>
                         </div>
-                    )}
-
-                    {/* ===== PLAYERS GRID ===== */}
-                    <div className="w-full">
-                        <div className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3" style={{ fontFamily: "'Cinzel', serif" }}>
-                            👥 Người chơi ({alivePlayers.length} sống / {deadPlayers.length} chết)
-                        </div>
-                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
-                            {alivePlayers.map((p) => (
-                                <div key={p.id} className={`relative p-3 rounded-2xl text-center border transition-all ${p.name === playerName
-                                    ? "bg-white/[0.05] border-purple-500/50 shadow-[0_0_16px_rgba(139,92,246,0.1)]"
-                                    : "bg-white/[0.03] border-white/[0.08]"
-                                    }`}>
-                                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center mx-auto mb-1.5 text-lg font-bold text-white">
-                                        {p.name.charAt(0).toUpperCase()}
-                                    </div>
-                                    <div className="text-xs font-medium text-gray-200 truncate">
-                                        {p.name}{p.name === playerName ? " (Bạn)" : ""}
-                                    </div>
-                                    {p.name === playerName && roleInfo && !showRole && (
-                                        <div className="text-[0.65rem] text-gray-500 mt-0.5">{roleInfo.icon} {roleInfo.name}</div>
-                                    )}
-                                    <div className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                </div>
-                            ))}
-                        </div>
-
-                        {deadPlayers.length > 0 && (
-                            <div className="mt-3 p-3 bg-red-500/[0.04] border border-red-500/15 rounded-2xl flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-semibold text-red-400">💀 Đã bị loại:</span>
-                                {deadPlayers.map((p) => {
-                                    const r = p.role ? ROLES[p.role] : null;
-                                    return (
-                                        <span key={p.id} className="px-3 py-1 rounded-full bg-red-500/10 text-red-300 text-xs line-through">
-                                            {p.name} {phase === "end" && r ? `(${r.icon} ${r.name})` : ""}
-                                        </span>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* View Role Button */}
-                    {roleInfo && !showRole && (
-                        <button
-                            onClick={() => setShowRole(true)}
-                            className="px-6 py-2.5 rounded-xl border border-white/10 bg-white/[0.04] text-gray-400 hover:bg-white/[0.08] transition-all cursor-pointer text-sm"
-                        >
-                            👁️ Xem lại vai trò
-                        </button>
                     )}
                 </main>
 
@@ -626,7 +760,7 @@ export default function GamePage() {
                     )}
                 </aside>
 
-            </div>
-        </div>
+            </div >
+        </div >
     );
 }

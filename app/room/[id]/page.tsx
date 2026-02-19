@@ -3,8 +3,9 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import type { Player } from "@/lib/types";
+import type { Player, RoleConfig } from "@/lib/types";
 import dynamic from "next/dynamic";
+import GameSettings from "@/components/GameSettings";
 
 // Lazy-load VoiceChat (uses browser APIs)
 const VoiceChat = dynamic(() => import("@/components/VoiceChat"), {
@@ -31,6 +32,10 @@ export default function RoomLobby() {
     const [loading, setLoading] = useState(true);
     const [starting, setStarting] = useState(false);
     const [kickingId, setKickingId] = useState<string | null>(null);
+    const [roleConfig, setRoleConfig] = useState<RoleConfig>({
+        werewolfCount: 1,
+        enabledRoles: [],
+    });
 
     // Load initial data
     const loadRoom = useCallback(async () => {
@@ -167,17 +172,23 @@ export default function RoomLobby() {
     };
 
     // Toggle ready status
+    const [readying, setReadying] = useState(false);
     const handleToggleReady = async () => {
         const me = players.find((p) => p.name === playerName);
-        if (!me) return;
-        await supabase
-            .from("players")
-            .update({ is_ready: !me.is_ready })
-            .eq("id", me.id);
+        if (!me || readying) return;
+        setReadying(true);
+        try {
+            await supabase
+                .from("players")
+                .update({ is_ready: !me.is_ready })
+                .eq("id", me.id);
+        } finally {
+            setReadying(false);
+        }
     };
 
     const handleStartGame = async () => {
-        if (players.length < 6) return;
+        if (players.length < 4) return;
 
         // Check all non-host players are ready
         const nonHostPlayers = players.filter((p) => !p.is_host);
@@ -187,18 +198,21 @@ export default function RoomLobby() {
             return;
         }
 
+        // Validate role config
+        const { validateRoleConfig } = await import("@/lib/gameLogic");
+        const validationError = validateRoleConfig(players.length, roleConfig);
+        if (validationError) {
+            alert(validationError);
+            return;
+        }
+
         setStarting(true);
 
         try {
-            const { assignRoles } = await import("@/lib/gameLogic");
+            const { assignRolesFromConfig } = await import("@/lib/gameLogic");
 
-            // Assign roles
-            const assignments = assignRoles(players);
-            if (!assignments) {
-                alert("Không đủ người chơi hoặc lỗi phân vai.");
-                setStarting(false);
-                return;
-            }
+            // Assign roles from host config
+            const { assignments, thiefExtraCards } = assignRolesFromConfig(players, roleConfig);
 
             // Update each player's role + reset ready/alive
             for (const [playerId, roleId] of assignments) {
@@ -208,13 +222,21 @@ export default function RoomLobby() {
                     .eq("id", playerId);
             }
 
-            // Create game state
+            // Create game state with original role assignments stored in night_results JSONB
+            const roleMap: Record<string, string> = {};
+            for (const [playerId, roleId] of assignments) {
+                roleMap[playerId] = roleId;
+            }
+
             await supabase.from("game_states").insert({
                 room_id: roomId,
                 phase: "night",
                 round: 1,
+                night_results: {
+                    role_assignments: roleMap,
+                    ...(thiefExtraCards.length > 0 ? { thief_extra_cards: thiefExtraCards } : {}),
+                },
             });
-
             // Update room status
             await supabase
                 .from("rooms")
@@ -374,10 +396,10 @@ export default function RoomLobby() {
                         )}
                     </div>
 
-                    {players.length < 6 && (
+                    {players.length < 4 && (
                         <div className="min-players-warning">
-                            ⚠️ Cần tối thiểu 6 người chơi (còn thiếu{" "}
-                            {6 - players.length})
+                            ⚠️ Cần tối thiểu 4 người chơi (còn thiếu{" "}
+                            {4 - players.length})
                         </div>
                     )}
                 </div>
@@ -403,6 +425,7 @@ export default function RoomLobby() {
                     {!isHost && myPlayer && (
                         <button
                             onClick={handleToggleReady}
+                            disabled={readying}
                             style={{
                                 width: "100%",
                                 padding: "14px 0",
@@ -414,31 +437,38 @@ export default function RoomLobby() {
                                 color: myPlayer.is_ready ? "#22c55e" : "#facc15",
                                 fontWeight: 700,
                                 fontSize: "1rem",
-                                cursor: "pointer",
+                                cursor: readying ? "wait" : "pointer",
                                 fontFamily: "'Cinzel', serif",
                                 transition: "all 0.3s ease",
+                                opacity: readying ? 0.6 : 1,
                             }}
                         >
-                            {myPlayer.is_ready ? "✅ Đã sẵn sàng — Bấm để huỷ" : "🙋 Bấm để sẵn sàng"}
+                            {readying ? "⏳ Đang xử lý..." : myPlayer.is_ready ? "✅ Đã sẵn sàng — Bấm để huỷ" : "🙋 Bấm để sẵn sàng"}
                         </button>
                     )}
 
                     {/* Actions */}
                     {isHost ? (
                         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                            {/* Game Settings */}
+                            <GameSettings
+                                playerCount={players.length}
+                                onConfigChange={setRoleConfig}
+                            />
+
                             <button
                                 className="start-game-btn"
                                 onClick={handleStartGame}
-                                disabled={players.length < 6 || starting || !allReady}
+                                disabled={players.length < 4 || starting || !allReady}
                                 style={{
-                                    opacity: (!allReady || players.length < 6) ? 0.4 : 1,
+                                    opacity: (!allReady || players.length < 4) ? 0.4 : 1,
                                 }}
                             >
                                 {starting
                                     ? "⏳ Đang phân vai..."
                                     : `🎮 Bắt Đầu Game (${players.length} người)`}
                             </button>
-                            {!allReady && players.length >= 6 && (
+                            {!allReady && players.length >= 4 && (
                                 <div style={{
                                     textAlign: "center",
                                     fontSize: "0.8rem",

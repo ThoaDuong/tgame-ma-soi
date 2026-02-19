@@ -10,6 +10,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         id: "villager",
         name: "Dân Làng",
         icon: "👤",
+        cardImage: "/cards/vilager.png",
         faction: "villager",
         description: "Không có khả năng đặc biệt. Quan sát, suy luận và bỏ phiếu.",
         nightAction: false,
@@ -19,6 +20,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         id: "seer",
         name: "Tiên Tri",
         icon: "🔮",
+        cardImage: "/cards/seer.png",
         faction: "villager",
         description: "Mỗi đêm soi một người để biết phe của họ.",
         nightAction: true,
@@ -28,6 +30,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         id: "guard",
         name: "Bảo Vệ",
         icon: "🛡️",
+        cardImage: "/cards/bodyguard.png",
         faction: "villager",
         description:
             "Mỗi đêm chọn một người để bảo vệ. Không bảo vệ cùng người 2 đêm liên tiếp.",
@@ -38,6 +41,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         id: "hunter",
         name: "Thợ Săn",
         icon: "🏹",
+        cardImage: "/cards/hunter.png",
         faction: "villager",
         description: "Khi chết, bắn chết một người khác.",
         nightAction: false,
@@ -47,6 +51,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         id: "witch",
         name: "Phù Thủy",
         icon: "🧪",
+        cardImage: "/cards/witch.png",
         faction: "villager",
         description:
             "Có 1 bình cứu và 1 bình giết. Mỗi bình dùng 1 lần trong game.",
@@ -57,6 +62,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         id: "cupid",
         name: "Cupid",
         icon: "💘",
+        cardImage: "/cards/cubid.png",
         faction: "villager",
         description:
             "Đêm đầu tiên ghép 2 người thành cặp đôi. Một người chết, người kia cũng chết.",
@@ -67,6 +73,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         id: "elder",
         name: "Già Làng",
         icon: "👴",
+        cardImage: "/cards/elder.png",
         faction: "villager",
         description: "Cần bị giết 2 lần mới chết.",
         nightAction: false,
@@ -78,6 +85,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         id: "werewolf",
         name: "Ma Sói",
         icon: "🐺",
+        cardImage: "/cards/werewolf.png",
         faction: "werewolf",
         description:
             "Ban đêm cùng đồng bọn chọn 1 người để cắn. Ban ngày giả dạng dân.",
@@ -90,6 +98,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         id: "piper",
         name: "Thổi Sáo",
         icon: "🎵",
+        cardImage: "/cards/piedpiper.png",
         faction: "solo",
         description:
             "Mỗi đêm thôi miên 2 người. Thắng khi tất cả còn sống đều bị thôi miên.",
@@ -100,6 +109,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         id: "thief",
         name: "Ăn Trộm",
         icon: "🎭",
+        cardImage: "/cards/thief.png",
         faction: "solo",
         description:
             "Đêm đầu tiên chọn 1 trong 2 lá bài thừa để làm vai trò của mình.",
@@ -107,6 +117,14 @@ export const ROLES: Record<string, RoleDefinition> = {
         nightPriority: 0,
     },
 };
+
+// All special roles (not villager, not werewolf) for settings UI
+export const SPECIAL_ROLES = Object.values(ROLES).filter(
+    (r) => r.id !== "villager" && r.id !== "werewolf"
+);
+
+// Card back image path
+export const CARD_BACK_IMAGE = "/cards/back.png";
 
 // ========================
 // Role Setup by Player Count

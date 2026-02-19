@@ -77,10 +77,17 @@ export interface RoleDefinition {
     id: string;
     name: string;
     icon: string;
+    cardImage: string; // Path to card image in /public/cards/
     faction: RoleFaction;
     description: string;
     nightAction: boolean;
     nightPriority: number; // Lower = called first at night
+}
+
+// Custom role configuration set by host before game starts
+export interface RoleConfig {
+    werewolfCount: number;
+    enabledRoles: string[]; // IDs of enabled special roles
 }
 
 // ========================

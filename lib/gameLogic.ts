@@ -1,4 +1,4 @@
-import { Player } from "./types";
+import { Player, RoleConfig } from "./types";
 import { ROLES, getRoleSetup } from "./roleConfig";
 
 /**
@@ -62,6 +62,87 @@ export function assignRoles(
     });
 
     return assignments;
+}
+
+/**
+ * Assign roles from custom host configuration
+ */
+export function assignRolesFromConfig(
+    players: Player[],
+    config: RoleConfig
+): { assignments: Map<string, string>; thiefExtraCards: string[] } {
+    const count = players.length;
+    const roleList: string[] = [];
+
+    // Add werewolves
+    for (let i = 0; i < config.werewolfCount; i++) {
+        roleList.push("werewolf");
+    }
+
+    // Add enabled special roles
+    const hasThief = config.enabledRoles.includes("thief");
+    for (const roleId of config.enabledRoles) {
+        if (roleId !== "villager" && roleId !== "werewolf") {
+            roleList.push(roleId);
+        }
+    }
+
+    // Fill remaining with villagers
+    const remaining = count - roleList.length;
+    for (let i = 0; i < remaining; i++) {
+        roleList.push("villager");
+    }
+
+    // Generate 2 extra cards for thief from mixed pool (all role types)
+    let thiefExtraCards: string[] = [];
+    if (hasThief) {
+        const extraPool = [
+            "villager", "villager",
+            "seer", "guard", "hunter", "witch",
+            "werewolf",
+        ];
+        const shuffledPool = shuffle(extraPool);
+        thiefExtraCards = shuffledPool.slice(0, 2);
+    }
+
+    // Shuffle and assign
+    const shuffled = shuffle(roleList);
+    const assignments = new Map<string, string>();
+    players.forEach((player, index) => {
+        assignments.set(player.id, shuffled[index]);
+    });
+
+    return { assignments, thiefExtraCards };
+}
+
+/**
+ * Validate role configuration before starting game
+ * Returns null if valid, or error message if invalid
+ */
+export function validateRoleConfig(
+    playerCount: number,
+    config: RoleConfig
+): string | null {
+    const { werewolfCount, enabledRoles } = config;
+
+    if (werewolfCount < 1) {
+        return "Cần ít nhất 1 Ma Sói!";
+    }
+
+    const totalSpecialRoles = enabledRoles.length;
+    const totalAssigned = werewolfCount + totalSpecialRoles;
+
+    if (totalAssigned > playerCount) {
+        return `Tổng vai trò (${totalAssigned}) vượt quá số người chơi (${playerCount})! Hãy giảm bớt vai trò.`;
+    }
+
+    // Balance check: wolves must be strictly less than non-wolves
+    const nonWolves = playerCount - werewolfCount;
+    if (werewolfCount >= nonWolves) {
+        return `Ma Sói (${werewolfCount}) phải ít hơn Dân (${nonWolves}) để game cân bằng!`;
+    }
+
+    return null; // Valid
 }
 
 /**

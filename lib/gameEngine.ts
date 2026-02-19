@@ -19,12 +19,15 @@ export interface NightActions {
     witchSave: boolean;              // Did witch use save potion?
     witchKill: string | null;        // Player ID killed by witch
     hunterTarget: string | null;     // Hunter's revenge target (on death)
+    piperTargets: string[] | null;   // Player IDs charmed by Pied Piper
+    thiefChoice: string | null;      // Role ID chosen by Thief
 }
 
 export interface NightResult {
     killed: string[];                // Player IDs killed this night
     protected: string | null;        // Player ID that was protected
     seerResult: { targetId: string; isWerewolf: boolean } | null;
+    piperCharmed: string[] | null;   // Player IDs charmed this night
     message: string;                 // TGame announcement
 }
 
@@ -69,6 +72,14 @@ export function resolveNight(
         }
     }
 
+    // 5. Pied Piper charm
+    let piperCharmed: string[] | null = null;
+    if (actions.piperTargets && actions.piperTargets.length > 0) {
+        piperCharmed = actions.piperTargets;
+    }
+
+    // 6. Thief role swap (handled via submitNightAction directly)
+
     // Build message
     const killedNames = killed
         .map((id) => players.find((p) => p.id === id)?.name)
@@ -83,7 +94,7 @@ export function resolveNight(
         message = `☀️ Trời sáng rồi! Đêm qua, **${killedNames.join("** và **")}** đã bị giết.`;
     }
 
-    return { killed, protected: protectedId, seerResult, message };
+    return { killed, protected: protectedId, seerResult, piperCharmed, message };
 }
 
 // ========================
@@ -277,7 +288,7 @@ export async function endGame(
 export async function submitNightAction(
     roomId: string,
     actionKey: string,
-    value: string | boolean | null
+    value: string | string[] | boolean | null
 ): Promise<void> {
     // Get current targets
     const { data: gs } = await supabase
