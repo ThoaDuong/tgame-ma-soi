@@ -8,6 +8,8 @@
     "start": "next start"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.96.0",
+    "agora-rtc-sdk-ng": "^4.24.2",
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3"
