@@ -24,7 +24,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         faction: "villager",
         description: "Mỗi đêm soi một người để biết phe của họ.",
         nightAction: true,
-        nightPriority: 5,
+        nightPriority: 3,
     },
     guard: {
         id: "guard",
@@ -35,7 +35,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         description:
             "Mỗi đêm chọn một người để bảo vệ. Không bảo vệ cùng người 2 đêm liên tiếp.",
         nightAction: true,
-        nightPriority: 2,
+        nightPriority: 1,
     },
     hunter: {
         id: "hunter",
@@ -56,7 +56,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         description:
             "Có 1 bình cứu và 1 bình giết. Mỗi bình dùng 1 lần trong game.",
         nightAction: true,
-        nightPriority: 3,
+        nightPriority: 4,
     },
     cupid: {
         id: "cupid",
@@ -67,7 +67,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         description:
             "Đêm đầu tiên ghép 2 người thành cặp đôi. Một người chết, người kia cũng chết.",
         nightAction: true,
-        nightPriority: 0, // First night only, highest priority
+        nightPriority: -1, // First night only, after Thief
     },
     elder: {
         id: "elder",
@@ -90,7 +90,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         description:
             "Ban đêm cùng đồng bọn chọn 1 người để cắn. Ban ngày giả dạng dân.",
         nightAction: true,
-        nightPriority: 1,
+        nightPriority: 2,
     },
 
     // Phe Solo
@@ -103,7 +103,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         description:
             "Mỗi đêm thôi miên 2 người. Thắng khi tất cả còn sống đều bị thôi miên.",
         nightAction: true,
-        nightPriority: 6,
+        nightPriority: 5,
     },
     thief: {
         id: "thief",
@@ -114,7 +114,7 @@ export const ROLES: Record<string, RoleDefinition> = {
         description:
             "Đêm đầu tiên chọn 1 trong 2 lá bài thừa để làm vai trò của mình.",
         nightAction: true,
-        nightPriority: 0,
+        nightPriority: -2,
     },
 };
 

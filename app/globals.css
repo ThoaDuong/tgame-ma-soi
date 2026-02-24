@@ -27,7 +27,7 @@
   --color-background: var(--bg-primary);
   --color-foreground: var(--text-primary);
   --font-sans: 'Inter', system-ui, sans-serif;
-  --font-heading: 'Cinzel', serif;
+  --font-heading: 'Fuzzy Bubbles', cursive;
 }
 
 @layer base {
@@ -173,6 +173,60 @@
   }
 
   /* ========================
+   FIREWORKS / VICTORY
+   ======================== */
+  @keyframes fireworkBurst {
+    0% {
+      opacity: 0;
+      transform: scale(0) translateY(0);
+    }
+
+    20% {
+      opacity: 1;
+      transform: scale(1.2) translateY(-10px);
+    }
+
+    50% {
+      opacity: 0.8;
+      transform: scale(1) translateY(-30px);
+    }
+
+    100% {
+      opacity: 0;
+      transform: scale(0.5) translateY(-80px);
+    }
+  }
+
+  @keyframes sparkle {
+
+    0%,
+    100% {
+      opacity: 0;
+      transform: scale(0);
+    }
+
+    50% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .fireworks-container {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .firework-particle {
+    position: absolute;
+    border-radius: 50%;
+    animation: fireworkBurst 2.5s ease-out infinite;
+    box-shadow: 0 0 6px currentColor, 0 0 12px currentColor;
+  }
+
+  /* ========================
    HEADER / NAVBAR
    ======================== */
   .nav-header {
@@ -202,7 +256,7 @@
   }
 
   .nav-logo {
-    font-family: 'Cinzel', serif;
+    font-family: 'Fuzzy Bubbles', cursive;
     font-size: 1.5rem;
     font-weight: 700;
     background: linear-gradient(135deg, var(--accent-purple-light), var(--accent-blue));
@@ -344,7 +398,7 @@
   }
 
   .hero-title {
-    font-family: 'Cinzel', serif;
+    font-family: 'Fuzzy Bubbles', cursive;
     font-size: clamp(2.5rem, 6vw, 4.5rem);
     font-weight: 900;
     line-height: 1.15;
@@ -431,7 +485,7 @@
   }
 
   .section-title {
-    font-family: 'Cinzel', serif;
+    font-family: 'Fuzzy Bubbles', cursive;
     font-size: clamp(1.75rem, 4vw, 2.5rem);
     font-weight: 700;
     margin-bottom: 12px;
@@ -623,7 +677,7 @@
   }
 
   .phase-title {
-    font-family: 'Cinzel', serif;
+    font-family: 'Fuzzy Bubbles', cursive;
     font-size: 1.35rem;
     font-weight: 700;
     color: var(--text-primary);
@@ -794,7 +848,7 @@
   }
 
   .role-name {
-    font-family: 'Cinzel', serif;
+    font-family: 'Fuzzy Bubbles', cursive;
     font-size: 1.1rem;
     font-weight: 700;
     color: var(--text-primary);
@@ -942,7 +996,7 @@
   }
 
   .order-content h4 {
-    font-family: 'Cinzel', serif;
+    font-family: 'Fuzzy Bubbles', cursive;
     font-weight: 700;
     font-size: 1rem;
     color: var(--text-primary);
@@ -1018,7 +1072,7 @@
   }
 
   .footer-logo {
-    font-family: 'Cinzel', serif;
+    font-family: 'Fuzzy Bubbles', cursive;
     font-size: 1.3rem;
     font-weight: 700;
     background: linear-gradient(135deg, var(--accent-purple-light), var(--accent-blue));
@@ -1260,7 +1314,7 @@
     justify-content: center;
     position: relative;
     z-index: 5;
-    padding: 0 20px 40px;
+    padding: 80px 20px 40px;
     gap: 40px;
   }
 
@@ -1288,7 +1342,7 @@
   }
 
   .landing-title {
-    font-family: 'Cinzel', serif;
+    font-family: 'Fuzzy Bubbles', cursive;
     font-size: clamp(2rem, 5vw, 3.5rem);
     font-weight: 700;
     letter-spacing: 2px;
@@ -1521,6 +1575,7 @@
     display: flex;
     flex-direction: column;
     position: relative;
+    overflow: hidden;
   }
 
   .lobby-nav {
@@ -1537,25 +1592,28 @@
     flex: 1;
     display: flex;
     gap: 24px;
-    padding: 24px 32px;
+    padding: 94px 32px 24px;
     max-width: 1200px;
     margin: 0 auto;
     width: 100%;
+    position: relative;
+    z-index: 2;
   }
 
   /* Left Panel - Player List */
   .lobby-players-panel {
     flex: 1;
-    background: var(--bg-card);
+    background: rgba(15, 15, 30, 0.95);
     border: 1px solid var(--border-color);
     border-radius: 16px;
     padding: 24px;
     display: flex;
     flex-direction: column;
+    backdrop-filter: blur(20px);
   }
 
   .lobby-panel-title {
-    font-family: 'Cinzel', serif;
+    font-family: 'Fuzzy Bubbles', cursive;
     font-size: 1.3rem;
     margin-bottom: 20px;
     color: var(--text-primary);
@@ -1639,11 +1697,12 @@
   }
 
   .room-code-card {
-    background: var(--bg-card);
+    background: rgba(15, 15, 30, 0.95);
     border: 1px solid var(--border-color);
     border-radius: 16px;
     padding: 24px;
     text-align: center;
+    backdrop-filter: blur(20px);
   }
 
   .room-code-label {
@@ -1680,10 +1739,11 @@
   }
 
   .voice-chat-card {
-    background: var(--bg-card);
+    background: rgba(15, 15, 30, 0.95);
     border: 1px solid var(--border-color);
     border-radius: 16px;
     padding: 24px;
+    backdrop-filter: blur(20px);
   }
 
   .voice-toggle-btn {
@@ -1888,7 +1948,7 @@
     border-radius: 100px;
     font-size: 0.85rem;
     font-weight: 600;
-    font-family: "Cinzel", serif;
+    font-family: "Fuzzy Bubbles", cursive;
   }
 
   .phase-night {
@@ -1970,7 +2030,7 @@
   }
 
   .role-reveal-name {
-    font-family: "Cinzel", serif;
+    font-family: "Fuzzy Bubbles", cursive;
     font-size: 2rem;
     margin-bottom: 12px;
   }
@@ -2100,7 +2160,7 @@
   }
 
   .phase-title {
-    font-family: "Cinzel", serif;
+    font-family: "Fuzzy Bubbles", cursive;
     font-size: 1.3rem;
     margin-bottom: 12px;
     color: var(--text-primary);
@@ -2284,7 +2344,7 @@
   }
 
   .game-section-title {
-    font-family: "Cinzel", serif;
+    font-family: "Fuzzy Bubbles", cursive;
     font-size: 1rem;
     margin-bottom: 12px;
     color: var(--text-secondary);
@@ -2401,7 +2461,7 @@
   }
 
   .end-title {
-    font-family: "Cinzel", serif;
+    font-family: "Fuzzy Bubbles", cursive;
     font-size: 1.5rem;
     margin-bottom: 24px;
     color: var(--text-primary);
@@ -2535,7 +2595,7 @@
   font-size: 0.95rem;
   cursor: pointer;
   transition: all 0.3s ease;
-  font-family: 'Cinzel', serif;
+  font-family: 'Fuzzy Bubbles', cursive;
 }
 
 .game-settings-toggle:hover {
@@ -2655,7 +2715,7 @@
   font-weight: 700;
   font-size: 1.1rem;
   color: var(--text-primary);
-  font-family: 'Cinzel', serif;
+  font-family: 'Fuzzy Bubbles', cursive;
 }
 
 .counter-value.auto {
@@ -2794,7 +2854,7 @@
 
 .summary-count {
   font-weight: 700;
-  font-family: 'Cinzel', serif;
+  font-family: 'Fuzzy Bubbles', cursive;
 }
 
 .summary-count.red {
@@ -2934,7 +2994,7 @@
 }
 
 .card-front-name {
-  font-family: 'Cinzel', serif;
+  font-family: 'Fuzzy Bubbles', cursive;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.9);
   text-align: center;

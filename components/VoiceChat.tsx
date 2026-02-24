@@ -125,8 +125,8 @@ export default function VoiceChat({ channelName, playerName, compact = false }: 
                         <button
                             onClick={handleToggleMute}
                             className={`w-12 h-12 rounded-full border backdrop-blur-md flex items-center justify-center text-xl transition-all cursor-pointer ${muted
-                                    ? "bg-red-500/15 border-red-500/40 text-red-400"
-                                    : "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
+                                ? "bg-red-500/15 border-red-500/40 text-red-400"
+                                : "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
                                 }`}
                             title={muted ? "Bật mic" : "Tắt mic"}
                         >
@@ -152,8 +152,8 @@ export default function VoiceChat({ channelName, playerName, compact = false }: 
                         <button
                             onClick={handleToggleSpeaker}
                             className={`w-12 h-12 rounded-full border backdrop-blur-md flex items-center justify-center text-xl transition-all cursor-pointer ${speakerOff
-                                    ? "bg-red-500/15 border-red-500/40 text-red-400"
-                                    : "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
+                                ? "bg-red-500/15 border-red-500/40 text-red-400"
+                                : "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
                                 }`}
                             title={speakerOff ? "Bật loa" : "Tắt loa"}
                         >
@@ -201,7 +201,7 @@ export default function VoiceChat({ channelName, playerName, compact = false }: 
     // ==================
     return (
         <div className="p-5 bg-white/[0.03] border border-white/[0.08] rounded-2xl backdrop-blur-sm">
-            <div className="flex items-center justify-between mb-3" style={{ fontFamily: "'Cinzel', serif" }}>
+            <div className="flex items-center justify-between mb-3" style={{ fontFamily: "'Fuzzy Bubbles', cursive" }}>
                 <span className="text-sm font-semibold text-gray-300">🎙️ Voice Chat</span>
                 {joined && (
                     <span className="text-[0.7rem] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
@@ -232,8 +232,8 @@ export default function VoiceChat({ channelName, playerName, compact = false }: 
                         <button
                             onClick={handleToggleMute}
                             className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium transition-all cursor-pointer ${muted
-                                    ? "bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20"
-                                    : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
+                                ? "bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20"
+                                : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
                                 }`}
                         >
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -259,8 +259,8 @@ export default function VoiceChat({ channelName, playerName, compact = false }: 
                         <button
                             onClick={handleToggleSpeaker}
                             className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium transition-all cursor-pointer ${speakerOff
-                                    ? "bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20"
-                                    : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
+                                ? "bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20"
+                                : "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20"
                                 }`}
                         >
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

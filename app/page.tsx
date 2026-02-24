@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 
 export default function HomePage() {
   const router = useRouter();
@@ -137,23 +140,19 @@ export default function HomePage() {
 
   return (
     <div className="landing-page">
-      {/* Animated Background */}
-      <div className="landing-bg">
-        <div className="bg-orb orb-1" />
-        <div className="bg-orb orb-2" />
-        <div className="bg-orb orb-3" />
-      </div>
+      {/* Hero Background Image */}
+      <Image
+        className="hero-bg-image"
+        src="/hero-banner.png"
+        alt="Ma Sói Background"
+        fill
+        priority
+        style={{ objectFit: "cover" }}
+      />
+      <div className="hero-overlay" />
 
       {/* Navbar */}
-      <header className="landing-nav">
-        <a href="/" className="nav-logo">
-          <span className="wolf-icon">🐺</span>
-          TGame
-        </a>
-        <a href="/rule" className="landing-rule-link">
-          📖 Luật Chơi
-        </a>
-      </header>
+      <Header />
 
       {/* Main Content */}
       <main className="landing-main">
@@ -269,10 +268,7 @@ export default function HomePage() {
       </main>
 
       {/* Footer */}
-      <footer className="landing-footer">
-        <p>TGame: Ma Sói — Chơi board game online cùng bạn bè</p>
-        <a href="/rule">📖 Xem Luật Chơi</a>
-      </footer>
+      <Footer variant="landing" />
     </div>
   );
 }

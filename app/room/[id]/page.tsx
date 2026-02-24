@@ -5,14 +5,16 @@ import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import type { Player, RoleConfig } from "@/lib/types";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import GameSettings from "@/components/GameSettings";
+import Header from "@/components/Header";
 
 // Lazy-load VoiceChat (uses browser APIs)
 const VoiceChat = dynamic(() => import("@/components/VoiceChat"), {
     ssr: false,
     loading: () => (
         <div className="p-5 bg-white/[0.03] border border-white/[0.08] rounded-2xl backdrop-blur-sm">
-            <div className="text-sm font-semibold text-gray-300" style={{ fontFamily: "'Cinzel', serif" }}>
+            <div className="text-sm font-semibold text-gray-300" style={{ fontFamily: "'Fuzzy Bubbles', cursive" }}>
                 🎙️ Voice Chat
             </div>
             <p className="text-gray-500 text-sm mt-2">Đang tải...</p>
@@ -228,6 +230,9 @@ export default function RoomLobby() {
                 roleMap[playerId] = roleId;
             }
 
+            // Determine if witch is in play for potion tracking
+            const hasWitchInGame = Array.from(assignments.values()).includes('witch');
+
             await supabase.from("game_states").insert({
                 room_id: roomId,
                 phase: "night",
@@ -235,6 +240,7 @@ export default function RoomLobby() {
                 night_results: {
                     role_assignments: roleMap,
                     ...(thiefExtraCards.length > 0 ? { thief_extra_cards: thiefExtraCards } : {}),
+                    ...(hasWitchInGame ? { witchHasHeal: true, witchHasPoison: true } : {}),
                 },
             });
             // Update room status
@@ -309,28 +315,19 @@ export default function RoomLobby() {
 
     return (
         <div className="lobby-page">
-            {/* Animated BG */}
-            <div className="landing-bg">
-                <div className="bg-orb orb-1" />
-                <div className="bg-orb orb-2" />
-                <div className="bg-orb orb-3" />
-            </div>
+            {/* Hero Background */}
+            <Image
+                className="hero-bg-image"
+                src="/hero-banner.png"
+                alt="Ma Sói Background"
+                fill
+                priority
+                style={{ objectFit: "cover" }}
+            />
+            <div className="hero-overlay" />
 
             {/* Nav */}
-            <header className="lobby-nav">
-                <a href="/" className="nav-logo">
-                    <span className="wolf-icon">🐺</span>
-                    TGame: Ma Sói
-                </a>
-                <span
-                    style={{
-                        color: "var(--text-secondary)",
-                        fontSize: "0.9rem",
-                    }}
-                >
-                    Phòng chờ
-                </span>
-            </header>
+            <Header />
 
             {/* Main */}
             <div className="lobby-main">
@@ -438,7 +435,7 @@ export default function RoomLobby() {
                                 fontWeight: 700,
                                 fontSize: "1rem",
                                 cursor: readying ? "wait" : "pointer",
-                                fontFamily: "'Cinzel', serif",
+                                fontFamily: "'Fuzzy Bubbles', cursive",
                                 transition: "all 0.3s ease",
                                 opacity: readying ? 0.6 : 1,
                             }}

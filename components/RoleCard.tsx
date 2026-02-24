@@ -95,9 +95,9 @@ export default function RoleCard({
             {/* Role name — shown when face-up */}
             {shouldShowFaceUp && role && showName && (
                 <div className={`role-card-role-name ${role.faction === "werewolf" ? "text-red-400" :
-                        role.faction === "solo" ? "text-amber-400" :
-                            "text-emerald-400"
-                    }`} style={{ fontFamily: "'Cinzel', serif" }}>
+                    role.faction === "solo" ? "text-amber-400" :
+                        "text-emerald-400"
+                    }`} style={{ fontFamily: "'Fuzzy Bubbles', cursive" }}>
                     {role.name}
                 </div>
             )}
