@@ -427,7 +427,7 @@ export default function GamePage() {
             )}
 
             {/* Two-column layout */}
-            <div className="relative z-10 max-w-5xl mx-auto px-4 pb-12 flex flex-col lg:flex-row gap-5">
+            <div className="relative z-10 max-w-5xl mx-auto px-4 pt-[90px] pb-12 flex flex-col lg:flex-row gap-5">
                 <main className="flex-1 flex flex-col items-center gap-5">
 
                     {/* Role Reveal Modal */}
